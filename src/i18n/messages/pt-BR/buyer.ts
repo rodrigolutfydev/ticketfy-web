@@ -126,7 +126,7 @@ export const buyer = {
       organizers: [
         { q: "Como viro organizador?", a: "Em Minha conta, aba Organizador, use Tornar-me organizador. Não precisa de aprovação." },
         { q: "Como coloco foto no evento?", a: "No formulário do evento, cole o endereço https de uma imagem já hospedada (formato paisagem fica melhor). A prévia aparece na hora." },
-        { q: "Como faço o check-in na entrada?", a: "Na área do organizador, abra Check-in e digite o código do ingresso. Cada código só é aceito uma vez." },
+        { q: "Como faço o check-in na entrada?", a: "Na área do organizador, abra Check-in e leia o QR Code com a câmera ou digite o código do ingresso. Cada código só é aceito uma vez." },
         { q: "Posso excluir um evento com ingressos vendidos?", a: "A exclusão é lógica: o evento sai da listagem, mas pedidos e ingressos continuam no histórico." },
       ],
     },

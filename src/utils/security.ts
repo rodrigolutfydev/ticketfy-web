@@ -87,6 +87,12 @@ export function normalizeTicketCode(value: string): string {
   return value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 32);
 }
 
+// Os QRs emitidos pelo Ticketfy contêm apenas o código de 16 caracteres.
+export function readTicketQrCode(value: string): string | null {
+  const code = value.trim();
+  return /^[A-Z0-9]{16}$/i.test(code) ? code.toUpperCase() : null;
+}
+
 // ---------------------------------------------------------------------------
 // Força da senha
 // ---------------------------------------------------------------------------

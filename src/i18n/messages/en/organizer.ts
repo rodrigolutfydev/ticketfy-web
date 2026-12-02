@@ -361,7 +361,15 @@ export const organizer: typeof reference = {
   checkIn: {
     pageTitle: "Check-in",
     title: "Check-in",
-    subtitle: "Type the ticket code or use a QR reader that types into the field.",
+    subtitle: "Scan the QR code with your camera or enter the ticket code.",
+    openCamera: "Scan QR code",
+    closeCamera: "Close camera",
+    cameraPreview: "QR scanner camera preview",
+    cameraOpening: "Opening the camera. Allow access if prompted.",
+    cameraHint: "Point the camera at the ticket’s QR code.",
+    invalidQr: "This QR code does not contain a Ticketfy ticket code.",
+    cameraDenied: "Camera access was denied. Allow it in your browser or close the camera to enter the ticket code.",
+    cameraUnavailable: "Could not open the camera. Close it and enter the ticket code.",
     code: "Ticket code",
     submit: "Validate entry",
     allowed: "Entry allowed",
@@ -380,7 +388,9 @@ export const organizer: typeof reference = {
     withdraw: "Withdraw",
     blockedNotice: "Withdrawals for this account are blocked by the Ticketfy team. Sales, events and the statement keep working normally. Contact support to learn more.",
     pending: "Pending",
-    pendingHint: (days: number) => `Released ${plural(days, "day", "days")} after the event ends`,
+    pendingHint: (days: number) => days === 0
+      ? "Released when the event ends"
+      : `Released ${plural(days, "day", "days")} after the event ends`,
     available: "Available",
     availableHint: "Ready to withdraw, with any withdrawal in progress already deducted",
     inPayout: "Being withdrawn",

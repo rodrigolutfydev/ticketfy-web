@@ -8,6 +8,8 @@
   "reviewDesc": "Check your tickets and total amount.",
   "generateTitle": "Generate your Pix code",
   "generateDesc": "A payment request will be linked to your order.",
+  "generating": "Generating your Pix code. The payment service may take up to a minute to respond.",
+  "generateTimeout": "We haven’t received your Pix code yet. Wait a moment, then try to retrieve the code for this same order.",
   "waitTitle": "Wait for confirmation",
   "waitDesc": "Tickets will only be released after payment confirmation.",
   "notice": "Generating a Pix code does not confirm payment. Tickets are released only after system confirmation.",

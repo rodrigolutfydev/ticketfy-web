@@ -53,7 +53,7 @@ const securityHeaders = {
   "X-Content-Type-Options": "nosniff", // o navegador não "adivinha" o tipo do arquivo
   "X-Frame-Options": "DENY", // versão antiga do frame-ancestors, para navegadores velhos
   "Referrer-Policy": "no-referrer",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  "Permissions-Policy": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
   "Cross-Origin-Opener-Policy": "same-origin", // outra aba aberta por link não controla esta
 };
 
@@ -80,9 +80,9 @@ const DEV_AUTH_RESPONSE_HEADERS = new Set([
   "content-length", "transfer-encoding", "content-type", "set-cookie", "retry-after", "x-request-id",
 ]);
 
-function devAuthProxy(): ProxyOptions {
+function devAuthProxy(target: string): ProxyOptions {
   return {
-    target: DEV_AUTH_TARGET,
+    target,
     changeOrigin: true,
     rewrite: (path) => path.split("?")[0].replace(/^\/api/, ""),
     bypass(req, res) {
@@ -179,7 +179,7 @@ export default defineConfig(({ command, mode }) => {
       port: 5173,
       strictPort: true,
       headers: securityHeaders,
-      proxy: { "^/api/(auth|users/me/(password|deletion))(/|$|\\?)": devAuthProxy() },
+      proxy: { "^/api/(auth|users/me/(password|deletion))(/|$|\\?)": devAuthProxy(isLocal ? apiOrigin : DEV_AUTH_TARGET) },
     },
     // "npm run preview" serve o build igual à produção, com CSP completa.
     preview: {

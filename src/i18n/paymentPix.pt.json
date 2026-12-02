@@ -8,6 +8,8 @@
   "reviewDesc": "Verifique os ingressos e o valor total.",
   "generateTitle": "Gere o código Pix",
   "generateDesc": "Uma cobrança será vinculada ao seu pedido.",
+  "generating": "Gerando o Pix. O serviço de pagamentos pode levar até um minuto para responder.",
+  "generateTimeout": "Ainda não recebemos o código Pix. Aguarde um momento e tente recuperar o código neste mesmo pedido.",
   "waitTitle": "Aguarde a confirmação",
   "waitDesc": "Os ingressos serão liberados somente após a confirmação do pagamento.",
   "notice": "Gerar o Pix não confirma o pagamento. A liberação dos ingressos depende da confirmação pelo sistema.",

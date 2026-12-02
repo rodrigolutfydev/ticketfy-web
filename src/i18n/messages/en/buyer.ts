@@ -128,7 +128,7 @@ export const buyer: typeof reference = {
       organizers: [
         { q: "How do I become an organizer?", a: "In My account, Organizer tab, use Become an organizer. No approval needed." },
         { q: "How do I add a photo to the event?", a: "In the event form, paste the https address of an image that's already hosted (landscape works best). The preview shows up right away." },
-        { q: "How do I run check-in at the entrance?", a: "In the organizer area, open Check-in and type the ticket code. Each code is accepted only once." },
+        { q: "How do I run check-in at the entrance?", a: "In the organizer area, open Check-in and scan the QR code with your camera or type the ticket code. Each code is accepted only once." },
         { q: "Can I delete an event with sold tickets?", a: "Deletion is logical: the event leaves the listings, but orders and tickets stay in the history." },
       ],
     },

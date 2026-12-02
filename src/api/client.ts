@@ -10,6 +10,7 @@ const REFRESH_LOCK = "ticketfy-refresh";
 
 const TIMEOUT_MS = 15_000;
 export const SESSION_TIMEOUT_MS = 60_000;
+const PIX_TIMEOUT_MS = 60_000;
 export const SLOW_REQUEST_MS = 5_000;
 const HEALTH_PATH = "/actuator/health";
 const MAX_MESSAGE_LENGTH = 300;
@@ -40,7 +41,15 @@ const SESSION_ROUTES: Record<string, string> = {
   "/users/me": "GET",
 };
 
+const PIX_PAYMENT_ROUTE = /^\/orders\/[A-Za-z0-9-]+\/payment\/pix$/;
+
+function isPixPayment(method: string, path: string): boolean {
+  return method.toUpperCase() === "POST" && PIX_PAYMENT_ROUTE.test(path);
+}
+
 export function timeoutFor(method: string, path: string): number {
+  // A API faz duas chamadas ao serviço de pagamentos antes de devolver o Pix.
+  if (isPixPayment(method, path)) return PIX_TIMEOUT_MS;
   return SESSION_ROUTES[path] === method.toUpperCase() ? SESSION_TIMEOUT_MS : TIMEOUT_MS;
 }
 
@@ -295,13 +304,14 @@ async function sendOnce(
   const token = session?.token ?? null;
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
+  const route = path.split("?")[0];
   const result = await timedFetch(`${API_URL}${path}`, {
     method,
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     credentials: "omit",
     cache: token ? "no-store" : "default",
-  }, timeoutFor(method, path.split("?")[0]));
+  }, timeoutFor(method, route), !isPixPayment(method, route));
   return { result, used: token };
 }
 
@@ -348,14 +358,14 @@ export function sendLogout() {
   authFetch("POST", "/auth/logout", { keepalive: true }).catch(() => {});
 }
 
-async function timedFetch(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+async function timedFetch(url: string, init: RequestInit, timeoutMs: number, showSlowNotice = true): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let slow = false;
-  const slowTimer = setTimeout(() => {
+  const slowTimer = showSlowNotice ? setTimeout(() => {
     slow = true;
     setSlowRequests(slowRequests + 1);
-  }, SLOW_REQUEST_MS);
+  }, SLOW_REQUEST_MS) : undefined;
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (error) {

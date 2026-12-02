@@ -361,7 +361,15 @@ export const organizer = {
   checkIn: {
     pageTitle: "Check-in",
     title: "Check-in",
-    subtitle: "Digite o código do ingresso ou use um leitor de QR que digita no campo.",
+    subtitle: "Leia o QR Code com a câmera ou informe o código do ingresso.",
+    openCamera: "Ler QR Code",
+    closeCamera: "Fechar câmera",
+    cameraPreview: "Prévia da câmera para leitura do QR Code",
+    cameraOpening: "Abrindo a câmera. Se solicitado, permita o acesso.",
+    cameraHint: "Aponte a câmera para o QR Code do ingresso.",
+    invalidQr: "O QR Code lido não contém um código de ingresso do Ticketfy.",
+    cameraDenied: "A câmera não foi autorizada. Libere a permissão no navegador ou feche a câmera para digitar o código.",
+    cameraUnavailable: "Não foi possível abrir a câmera. Feche-a e digite o código do ingresso.",
     code: "Código do ingresso",
     submit: "Validar entrada",
     allowed: "Entrada liberada",
@@ -380,7 +388,9 @@ export const organizer = {
     withdraw: "Sacar",
     blockedNotice: "Os saques desta conta estão bloqueados pela equipe do Ticketfy. Vendas, eventos e extrato continuam funcionando normalmente. Fale com o suporte para saber mais.",
     pending: "A liberar",
-    pendingHint: (days: number) => `Liberado ${plural(days, "dia", "dias")} após o término do evento`,
+    pendingHint: (days: number) => days === 0
+      ? "Liberado ao término do evento"
+      : `Liberado ${plural(days, "dia", "dias")} após o término do evento`,
     available: "Disponível",
     availableHint: "Pronto para saque, já descontado o saque em andamento",
     inPayout: "Em saque",

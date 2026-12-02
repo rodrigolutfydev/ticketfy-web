@@ -335,7 +335,7 @@ describe("tempo limite por rota", () => {
     vi.useRealTimers();
   });
 
-  it("rotas de sessão têm 60 s e as demais continuam com 15 s", () => {
+  it("sessão e geração de Pix têm 60 s; outras rotas continuam com 15 s", () => {
     expect(SESSION_TIMEOUT_MS).toBe(60_000);
     expect(timeoutFor("POST", "/auth/login")).toBe(60_000);
     expect(timeoutFor("POST", "/auth/refresh")).toBe(60_000);
@@ -350,6 +350,24 @@ describe("tempo limite por rota", () => {
     expect(timeoutFor("GET", "/users/me/data-export")).toBe(15_000);
     expect(timeoutFor("GET", "/events")).toBe(15_000);
     expect(timeoutFor("GET", "/auth/refresh")).toBe(15_000);
+    expect(timeoutFor("POST", "/orders/123/payment/pix")).toBe(60_000);
+    expect(timeoutFor("GET", "/orders/123/payment/pix")).toBe(15_000);
+    expect(timeoutFor("POST", "/orders/123/payment")).toBe(15_000);
+  });
+
+  it("aguarda o Pix por até 60 s sem repetir a solicitação nem exibir o aviso de inicialização", async () => {
+    vi.useFakeTimers();
+    const { urls } = controlledFetch();
+    const path = "/orders/123/payment/pix";
+    const result = await settle(api.post(path));
+
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(result.done).toBe(false);
+    expect(isWaitingSlowRequest()).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(result.error).toMatchObject({ clientKey: "timeout" });
+    expect(urls().filter((url) => url.endsWith(path))).toHaveLength(1);
   });
 
   it("login espera até 60 s antes de desistir", async () => {

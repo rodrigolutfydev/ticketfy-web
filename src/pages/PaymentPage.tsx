@@ -25,7 +25,7 @@ import {
   QrCode,
   ShieldCheck,
 } from "lucide-react";
-import { errorMessage } from "../api/client";
+import { ApiError, errorMessage } from "../api/client";
 import {
   cancelOrder,
   getOrder,
@@ -187,6 +187,11 @@ export default function PaymentPage() {
   const hasCopyPaste = Boolean(
     pix?.pixCopyPaste?.trim(),
   );
+  const paymentTimedOut =
+    pay.error instanceof ApiError && pay.error.clientKey === "timeout";
+  const actionError = paymentTimedOut
+    ? pixText.generateTimeout
+    : errorMessage(pay.error ?? cancel.error);
   function generatePix() {
     if (busy || pixCreated || method !== "pix") {
       return;
@@ -282,6 +287,11 @@ export default function PaymentPage() {
                 {pixText.notice}
               </p>
             </div>
+            {pay.isPending && (
+              <p role="status" className="mt-4 text-sm text-muted">
+                {pixText.generating}
+              </p>
+            )}
           </div>
         )}
         {/* PIX GERADO */}
@@ -423,9 +433,9 @@ export default function PaymentPage() {
             subtotal: item.subtotal,
           }))}
         />
-        {(pay.error || cancel.error) && (
+        {actionError && (
           <Alert>
-            {errorMessage(pay.error ?? cancel.error)}
+            {actionError}
           </Alert>
         )}
         {/* GERAR PIX — DESKTOP */}
@@ -485,11 +495,7 @@ export default function PaymentPage() {
         <MobileActionBar
           label={t.checkout.barTotal}
           total={formatPrice(o.totalAmount, locale)}
-          message={
-            pay.error || cancel.error
-              ? errorMessage(pay.error ?? cancel.error)
-              : undefined
-          }
+          message={actionError}
         >
           <Button
             size="lg"
