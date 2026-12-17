@@ -3,13 +3,16 @@ import {
   ApiError,
   SESSION_TIMEOUT_MS,
   SLOW_REQUEST_MS,
+  adoptSession,
   api,
+  apiDownload,
   authApi,
   clearSession,
   configureClient,
   errorMessage,
   fieldError,
   getSession,
+  hasUnmappedError,
   isWaitingSlowRequest,
   resumeSession,
   setSession,
@@ -671,5 +674,111 @@ describe("aquecimento da API antes do primeiro refresh", () => {
     await expect(resumeSession()).resolves.toBe(true);
     expect(countFor("/actuator/health")).toBe(1);
     expect(refreshCount()).toBe(0);
+  });
+});
+
+describe("validação da sessão", () => {
+  it("setSession recusa token que não parece JWT e mantém a sessão atual", () => {
+    expect(setSession({ token: "nao-e-jwt", expiresIn: 600 })).toBeNull();
+    expect(setSession({ token: 123, expiresIn: 600 })).toBeNull();
+    expect(getSession()?.token).toBe(OLD_TOKEN); // continua a do beforeEach
+  });
+
+  it("setSession recusa expiresIn inválido e aceita até 24 h", () => {
+    for (const expiresIn of [0, -1, Number.NaN, Infinity, 86_401, "600"]) {
+      expect(setSession({ token: NEW_TOKEN, expiresIn })).toBeNull();
+    }
+    expect(setSession({ token: NEW_TOKEN, expiresIn: 86_400 })).not.toBeNull();
+  });
+
+  it("adoptSession aceita sessão válida e ainda não expirada", () => {
+    const expiresAt = Date.now() + 60_000;
+    expect(adoptSession({ token: NEW_TOKEN, expiresAt })).toEqual({ token: NEW_TOKEN, expiresAt });
+    expect(getSession()?.token).toBe(NEW_TOKEN);
+  });
+
+  it("adoptSession recusa expirada, longe demais no futuro e formato errado", () => {
+    expect(adoptSession({ token: NEW_TOKEN, expiresAt: Date.now() - 1 })).toBeNull();
+    expect(adoptSession({ token: NEW_TOKEN, expiresAt: Date.now() + 86_400_000 + 60_000 })).toBeNull();
+    expect(adoptSession(null)).toBeNull();
+    expect(adoptSession("texto")).toBeNull();
+    expect(adoptSession({ token: "x", expiresAt: Date.now() + 60_000 })).toBeNull();
+    expect(getSession()?.token).toBe(OLD_TOKEN);
+  });
+});
+
+describe("caminho inválido", () => {
+  it.each(["events", "//evil.com/x", "/a/../b"])("api.get(%s) é recusado sem chamar o fetch", async (path) => {
+    const { fetchMock } = mockFetch(() => json(200, {}));
+
+    await expect(api.get(path)).rejects.toMatchObject({ status: 0, clientKey: "invalidRoute" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("respostas especiais", () => {
+  it("204 devolve undefined", async () => {
+    mockFetch(() => json(204));
+    await expect(api.delete("/events/1")).resolves.toBeUndefined();
+  });
+
+  it("apiDownload lê o nome do arquivo do Content-Disposition", async () => {
+    mockFetch(() => new Response("a,b", { status: 200, headers: { "Content-Disposition": 'attachment; filename="vendas.csv"' } }));
+    const { filename } = await apiDownload("/organizer/report");
+    expect(filename).toBe("vendas.csv");
+  });
+
+  it("apiDownload sem Content-Disposition devolve filename null", async () => {
+    mockFetch(() => new Response("a,b", { status: 200 }));
+    const { filename } = await apiDownload("/organizer/report");
+    expect(filename).toBeNull();
+  });
+});
+
+describe("leitura do erro da API", () => {
+  it.each([
+    ["30", 30],
+    ["0", null],
+    ["abc", null],
+    ["86401", null],
+  ])("Retry-After %s vira %s", async (header, esperado) => {
+    mockFetch(() => json(429, {}, { "Retry-After": header }));
+    const error = (await api.get("/x").catch((e: unknown) => e)) as ApiError;
+    expect(error.retryAfter).toBe(esperado);
+  });
+
+  it("detail muito grande é cortado em 300 caracteres mais reticências", async () => {
+    mockFetch(() => json(400, { type: "https://x/problems/brand-new-type", detail: "a".repeat(500) }));
+    const error = (await api.get("/x").catch((e: unknown) => e)) as ApiError;
+    expect(error.detail).toBe("a".repeat(300) + "…");
+  });
+
+  it("guarda no máximo 10 erros de campo e zera código fora do padrão", async () => {
+    const errors = Array.from({ length: 12 }, (_, i) => ({ field: `campo${i}`, message: "x", code: "SIZE" }));
+    mockFetch(() => json(400, { type: "https://x/problems/validation-failed", errors }));
+    const error = (await api.post("/users", {}).catch((e: unknown) => e)) as ApiError;
+
+    expect(error.fieldErrors).toHaveLength(10);
+    expect(error.fieldErrors[0].code).toBeNull();
+  });
+});
+
+describe("hasUnmappedError", () => {
+  const campos = ["email", "password"];
+  const comCampos = (...nomes: string[]) =>
+    new ApiError(400, "", nomes.map((field) => ({ field, message: "x", code: null, params: {} })));
+
+  it("sem erro, não há erro sem mapear", () => {
+    expect(hasUnmappedError(null, campos)).toBe(false);
+  });
+
+  it("erro que não é de campo conta como sem mapear", () => {
+    expect(hasUnmappedError(new Error("x"), campos)).toBe(true);
+    expect(hasUnmappedError(new ApiError(500, "x"), campos)).toBe(true);
+  });
+
+  it("só dá false quando todos os campos do erro existem na tela", () => {
+    expect(hasUnmappedError(comCampos("email"), campos)).toBe(false);
+    expect(hasUnmappedError(comCampos("email", "cpf"), campos)).toBe(true);
   });
 });
